@@ -46,32 +46,17 @@ Open the preview URL (normally `http://127.0.0.1:4173`). Wait for **All four gam
 The **contents of `dist/`** are the entire static site. No Node process, API, runtime CDN, or server-side routing is needed on the host. The build generates and checks the full precache, page links, manifest, scope, and icon sizes. `dist/` and dependencies stay out of Git; commit the source and `package-lock.json`.
 `public/THREE-LICENSE.txt` accompanies the bundled Three.js code in every distribution.
 
-## GitHub Pages deployment
+## Cloudflare deployment
 
-Repository: **[hyperlimn/pocket-arcade](https://github.com/hyperlimn/pocket-arcade)**. Pages URL: **https://hyperlimn.github.io/pocket-arcade/**.
+Repository: **[hyperlimn/pocket-arcade](https://github.com/hyperlimn/pocket-arcade)**. Production URL: **https://pocket-arcade-de7.pages.dev/**.
 
-The default-branch workflow in `.github/workflows/pages.yml` tests, builds, and deploys the site through GitHub Actions. Repository administrators can select **Settings → Pages → Build and deployment → Source: GitHub Actions** if needed. Future default-branch pushes automatically deploy.
+The Hyperlimn Cloudflare Pages project builds the `main` branch with Node 22, runs `npm test && npm run package:static-host`, and publishes `release/pocket-arcade-static-host`. The package contains the verified static build, install metadata, icons, offline service worker, and cache header configuration. Production pushes deploy automatically. GitHub remains the source repository; its former Pages deployment workflow has been retired.
 
-The workflow uses Node 22, `npm ci`, simulation tests, production build checks, `upload-pages-artifact`, and `deploy-pages`. The build job can read source and Pages metadata; only the deployment job has Pages write and OIDC permissions. It uses GitHub's automatic token and needs no personal token or repository secret. An existing deployment finishes before the next one starts. Feature branches cannot publish.
-
-`configure-pages` supplies the actual site's `base_path`. The workflow appends `/` and passes **`PAGES_BASE_PATH`** to Vite: `/repo/` for a project site, `/` for an owner site or a root custom domain. No game-source edits or manually maintained repository-name variable are needed. The manifest's relative `id`, `start_url`, `scope`, and icon URLs resolve inside the project. The worker registers from the build base; its default scope and every precache URL stay within that project. Cache cleanup only touches that arcade scope, preserving other sites on the owner's domain.
-
-To build/preview the Pages shape locally:
-
-```bash
-PAGES_BASE_PATH=/pocket-arcade/ npm run build
-PAGES_BASE_PATH=/pocket-arcade/ npm run preview -- --host 127.0.0.1
-```
-
-Open **`http://127.0.0.1:4173/pocket-arcade/`**. Include leading and trailing slashes in the base path. Without the variable, builds retain portable `./` URLs and development behavior stays the same. Set the variable on both build and preview commands. Do not pass `--base` to the npm build script: its post-build checker uses `PAGES_BASE_PATH` too.
-
-The workflow follows [GitHub's supported Pages Actions deployment](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) and [Vite's project-site base guidance](https://vite.dev/guide/static-deploy#github-pages). Other static HTTPS hosts can also serve `dist/`; serve the correct MIME types and do not rewrite missing assets to HTML. Prefer revalidation of `sw.js` where the host permits cache-header configuration.
-
-For a separate custom-domain host and a USB/IT handoff, see [alternate distribution](docs/ALTERNATE-DISTRIBUTION.md). `npm run package:static-host` creates an upload-ready static folder with a service-worker cache header. `npm run package:offline` creates a standalone ZIP and folder with all four games and an optional local Python 3 launcher. Both go under ignored `release/`. No alternate host or domain registration is needed to build either artifact.
+For a local host-ready build, run `npm ci`, then `npm run package:static-host`. Portable builds use relative URLs by default. Historical GitHub Pages validation is retained in the docs.
 
 ## Chromebook installation and offline play
 
-On a Chromebook, open the HTTPS Pages URL in Chrome. Scroll past the four games and use **Install Pocket Arcade** when available, or Chrome's install option in the address bar/menu. Wait for **All four games ready offline** before disconnecting: the home page precaches every game even if you have never opened it. Installation is optional; the ordinary browser tab also works offline after caching. School/work device policies can restrict installation. The initial visit needs a connection; browsers can evict cached data if storage is cleared or constrained. `file://` is not supported.
+On a Chromebook, open the HTTPS Cloudflare URL in Chrome. Scroll past the four games and use **Install Pocket Arcade** when available, or Chrome's install option in the address bar/menu. Wait for **All four games ready offline** before disconnecting: the home page precaches every game even if you have never opened it. Installation is optional; the ordinary browser tab also works offline after caching. School/work device policies can restrict installation. The initial visit needs a connection; browsers can evict cached data if storage is cleared or constrained. `file://` is not supported.
 
 Builds precache local assets into a content-versioned cache. New workers wait while an older arcade tab is open, keeping a running game on its current code. Close **all tabs/windows for this arcade**, then reopen to activate an available update. Online navigations revalidate HTML, while offline navigations use the complete precached build. The worker keeps two prior arcade caches temporarily so an old document can still load its hashed scripts after an update; older arcade caches are removed on activation. To inspect a development change, use Vite's separate development port. If a page cannot load its JavaScript, an HTML-only recovery dialog gives full-reload instructions and a **Repair saved copy** button. The button first checks that the site is reachable, then unregisters only this arcade's worker and deletes only its scoped arcade caches before reloading. It preserves scores in Local Storage and does not touch other sites' caches.
 
@@ -87,7 +72,7 @@ Builds precache local assets into a content-versioned cache. New workers wait wh
 - `vite.config.js`: five page entries, inline recovery injection; Vite shares the Three.js bundle.
 - `scripts/build-offline.mjs`: inventories the complete build and generates `dist/sw.js`; the manifest and icons live in `public/`.
 - `scripts/verify-build.mjs`: validates the deployable artifact on every build.
-- `.github/workflows/pages.yml`: builds and deploys default-branch pushes after Pages is enabled.
+- Cloudflare Pages: builds and deploys default-branch pushes.
 
 Navigation loads a new document, releasing the previous game's renderer, audio, and event listeners. RING RIOT uses low-poly shared meshes, fake contact shadows, capped enemies/particles, and a 1.5× pixel-ratio cap. SKYSLICE shares box geometry and a fixed material palette, retains at most 48 rendered slabs / 10 falling slices / 60 particles, and also caps pixel ratio at 1.5×. BANKSHOT batches blocks, hit markers, shadows, trail, and debris into instanced meshes, limits particles to 80 and trail samples to 12, uses six shared geometries, and caps pixel ratio at 1.5×. There are no texture downloads, post-processing passes, or runtime network services. All four games require a browser with WebGL2. Actual Chromebook performance and subjective game feel still need device playtesting.
 
@@ -113,4 +98,4 @@ CHROMIUM="/path/to/chromium" npm run test:pages
 
 `test:pages` builds at `/pocket-arcade/` (override with `PAGES_BASE_PATH`), starts a strict temporary static server serving **only `dist/`**, runs the browser suite, and stops the server. No preview server is required. The default executable is `/snap/bin/chromium`. `PUPPETEER_MODULE` can point to an external `puppeteer-core` ES module, avoiding any project dependency change. `ARCADE_REPORT` overrides the default `/tmp/pocket-arcade-validation` screenshots/report directory. To test a separately running production preview, use `ARCADE_URL=http://127.0.0.1:4173/pocket-arcade/ node tests/browser.mjs`.
 
-GitHub Actions runs simulation tests and artifact checks; the longer real-input browser suite is a release check. See [Pages validation](docs/PAGES-VALIDATION.md) for preparation and live deployment evidence and [game validation](docs/VALIDATION.md) for the earlier four-game pass.
+Cloudflare runs simulation tests and artifact checks; the longer real-input browser suite is a release check. See [Pages validation](docs/PAGES-VALIDATION.md) for preparation and live deployment evidence and [game validation](docs/VALIDATION.md) for the earlier four-game pass.
