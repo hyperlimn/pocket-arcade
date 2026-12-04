@@ -48,7 +48,7 @@ The **contents of `dist/`** are the entire static site. No Node process, API, ru
 
 ## Cloudflare deployment
 
-Repository: **[hyperlimn/pocket-arcade](https://github.com/hyperlimn/pocket-arcade)**. Production URL: **https://pocket-arcade-de7.pages.dev/**.
+Repository: **[hyperlimn/pocket-arcade](https://github.com/hyperlimn/pocket-arcade)**. Production URL: **https://playpocketarcade.pages.dev/**.
 
 The Hyperlimn Cloudflare Pages project builds the `main` branch with Node 22, runs `npm test && npm run package:static-host`, and publishes `release/pocket-arcade-static-host`. The package contains the verified static build, install metadata, icons, offline service worker, and cache header configuration. Production pushes deploy automatically. GitHub remains the source repository; its former Pages deployment workflow has been retired.
 
